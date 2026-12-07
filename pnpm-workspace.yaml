@@ -46,8 +46,10 @@ patchedDependencies:
 
 # minimatch 10.x has no fix for GHSA-g3hv-75wg-m249 (fixed in 11.0.1); its consumers (eslint's
 # typescript-estree, @expo/fingerprint) only call minimatch(), whose API is unchanged in 11.
+# minimatch 11.x < 11.0.10 has GHSA-3924-r96c-gp9w; consumers' ^11.0.1 ranges would keep a locked 11.0.9.
 overrides:
-  "minimatch@10": "^11.0.9"
+  "minimatch@10": "^11.0.10"
+  "minimatch@11": "^11.0.10"
 # Transitive advisories reported by osv-scanner with no direct-dependency bump that fixes them:
 # cross-spawn < 7.1.0 (GHSA-ghv9-86vm-4v8m), terser < 5.51.3 (GHSA-6jpm-p5cq-9q44), ws 7.x < 7.5.14 and
 # 8.x < 8.23.0 (GHSA-37g9-w4hg-h9qr). Same major lines, so the consumers' ranges still accept them.
