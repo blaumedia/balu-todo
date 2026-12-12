@@ -57,3 +57,7 @@ overrides:
   "terser@5": "^5.51.3"
   "ws@7": "^7.5.14"
   "ws@8": "^8.23.0"
+# css-what 6.x < 8.1.0 (GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4, GHSA-9j36-46c5-8qff) is pulled by css-select 5
+# via react-native-svg (CSS selector parsing in SvgCss/SvgXml only; the app does not call them). css-select 5 uses
+# parse(), isTraversal(), SelectorType and AttributeAction from css-what; check those still exist when upgrading either.
+  "css-what@6": "^8.1.0"
