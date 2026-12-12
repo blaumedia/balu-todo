@@ -22,6 +22,26 @@
       "groupSlug": "all-minor-patch"
     },
     {
+      "description": "Native packages validated together with the app's Expo SDK: a bump here can break the app at runtime and is not covered by CI, so it never rides in the non-major group. Updates for them wait for approval in the Dependency Dashboard (security-fix PRs from OSV data are not held) and open as their own PR. Some pins sit above Expo's bundledNativeModules on purpose; on an Expo SDK upgrade align them (`npx expo install --check`, adjust by hand where a newer version is validated) and re-test the app. react and react-dom must match the renderer inside react-native exactly.",
+      "matchFileNames": ["apps/mobile/package.json"],
+      "matchPackageNames": [
+        "react",
+        "react-dom",
+        "react-native",
+        "react-native-screens",
+        "react-native-reanimated",
+        "react-native-worklets",
+        "react-native-gesture-handler",
+        "react-native-svg",
+        "react-native-safe-area-context",
+        "react-native-web",
+        "@react-native-community/datetimepicker"
+      ],
+      "groupName": "Expo-managed native packages",
+      "groupSlug": "expo-native",
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "npm, PyPI, Go and Maven/Gradle releases wait one day against supply-chain attacks. Security-fix PRs from OSV data (direct dependencies only; transitive osv-scanner findings need a manual lockfile update or an overrides entry) are not delayed: they are forced through the vulnerabilityAlerts block, whose default sets minimumReleaseAge to null. Docker images, GitHub Actions and digests are not delayed.",
       "matchDatasources": ["npm", "pypi", "go", "maven"],
       "matchUpdateTypes": ["major", "minor", "patch"],
