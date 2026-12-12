@@ -78,8 +78,9 @@ export function leaveGate(href: Href, canDismiss: boolean): void {
     // The imperative router is unbound while its root is torn down: this gate's effect
     // can still run after an activity recreation (font scale, density) destroyed the
     // surface, and an uncaught throw in an effect kills the process. The surface that
-    // replaces it mounts a fresh gate, which navigates then (expo-router 58.0.35
-    // and later keep the router bound to the newest root). Logged so a blank gate screen is diagnosable.
+    // replaces it mounts a fresh gate, which navigates then (expo-router 58.0.35 and
+    // later keep the router bound to the newest root). Logged so a blank gate screen
+    // is diagnosable.
     console.warn('leaveGate: imperative router unavailable', e);
   }
 }
