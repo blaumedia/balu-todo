@@ -55,7 +55,7 @@ jobs:
           POSTGRES_PASSWORD: balu
           POSTGRES_DB: balu_test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install uv
         run: curl -LsSf https://astral.sh/uv/install.sh | sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Wait for Postgres
@@ -80,8 +80,8 @@ jobs:
   clients:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Enable pnpm
@@ -99,7 +99,7 @@ jobs:
     needs: [backend, clients]
     runs-on: release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Resolve version, image name and publish mode
         # A tag push always publishes. A dispatch publishes only when dry_run is
         # explicitly false *and* it was dispatched from a v* tag - dispatching
@@ -128,12 +128,12 @@ jobs:
             echo "PUBLISH=0" >> "$GITHUB_ENV"
           fi
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
       - name: Set up Buildx
         # Multi-platform images cannot be produced by plain `docker build`, and
         # they cannot be loaded into the local image store either - buildx has
         # to push the manifest list itself, hence the single build+push step.
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
       - name: Login to registry
         # The built-in GITHUB_TOKEN cannot authenticate against the packages
         # registry - use the org Actions secret (a PAT with write:package),
