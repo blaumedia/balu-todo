@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config';
 // via expo export + on-device (see README).
 export default defineConfig({
   // Component tests call a .tsx component as a function; the automatic runtime needs no React global.
-  esbuild: { jsx: 'automatic' },
+  oxc: { jsx: { runtime: 'automatic' } },
   test: {
     include: ['test/**/*.test.ts'],
     environment: 'node',

@@ -147,7 +147,7 @@ describe("busy server (503/429)", () => {
       if (calls === 1) return json({ detail: { code: "unavailable", message: "busy" } }, 429, { "retry-after": "10" });
       return json(emptyFull());
     }) as unknown as typeof fetch;
-    const c = track(createSyncClient(base({ fetch: fetchImpl, flushDebounceMs: 100, autoSyncMs: 1_000, retryBaseMs: 500 })));
+    const c = track(createSyncClient(base({ fetch: fetchImpl, flushDebounceMs: 100, autoSyncMs: 1_100, retryBaseMs: 500 })));
     c.mutate({ type: "task_add", args: { title: "a" } });
     c.start();
     await vi.advanceTimersByTimeAsync(0);
