@@ -136,13 +136,13 @@ name: balu
 
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: balu
       POSTGRES_PASSWORD: ${BALU_DB_PASSWORD:?set BALU_DB_PASSWORD in .env}
       POSTGRES_DB: balu
     volumes:
-      - balu-db:/var/lib/postgresql/data
+      - balu-db:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U balu -d balu"]
       interval: 3s
@@ -192,7 +192,7 @@ whole deployment; the schema migrates itself on startup. Configuration via env:
 `BALU_PORT`, `BALU_SECRET_KEY`, `BALU_DB_PASSWORD`, `BALU_ALLOW_REGISTRATION`,
 `BALU_CORS_ORIGINS`, `BALU_MCP_ENABLED`, plus the optional notification transports - the
 full list with comments is [`.env.example`](.env.example), and every one of them reaches
-the container through `env_file`. Upgrading is `docker compose pull && docker compose up -d`.
+the container through `env_file`. Upgrading is `docker compose pull && docker compose up -d`; the Postgres major version does not change by itself, see [Upgrading Postgres from 17 to 19](#upgrading-postgres-from-17-to-19) when you move your compose file to `postgres:19-alpine`.
 
 **Rolling back** to an older image is safe only if the newer release's migrations are
 undone first, otherwise the older image cannot boot ("Can't locate revision"; the
@@ -282,6 +282,64 @@ docker compose up --build
   Postgres only applies it when initialising an empty volume. Rotate the role
   instead - `docker compose exec db psql -U balu -d balu -c "ALTER USER balu WITH
   PASSWORD '…';"` - or start from a fresh volume.
+
+### Upgrading Postgres from 17 to 19
+
+Compose files from before the switch to Postgres 19 run `postgres:17-alpine` with the volume `balu-db` at
+`/var/lib/postgresql/data`. The `postgres:19-alpine` image keeps its data in a version
+subdirectory below a single mount at `/var/lib/postgresql`, and it **refuses to start**
+on a volume that still holds 17 data ("there appears to be PostgreSQL data in
+/var/lib/postgresql"). So the database must be moved with a dump. Plan a few minutes of
+downtime; the dump of a personal instance is megabytes.
+
+**Take the dump and run `docker compose down` before you `git pull`, edit the compose
+file or pull a new one.** A new compose file against the old volume fails loudly (the
+`db` container exits with the message above and nothing is written), but a compose file
+that points at a volume that does not exist yet starts an empty database.
+
+1. Stop writes, dump, and keep a copy of the raw volume as the rollback. From the
+   directory of the current (17) compose file:
+   ```sh
+   docker compose stop app
+   umask 077
+   docker compose exec -T db pg_dump -U balu -d balu > balu-pg17.sql
+   tail -n 5 balu-pg17.sql | grep -c 'database dump complete'   # must print 1
+   docker compose down                                   # no -v
+   docker run --rm -v <project>_balu-db:/from:ro -v "$PWD":/to alpine \
+     sh -c 'umask 077 && tar czf /to/balu-db-pg17.tgz -C /from .'
+   gzip -t balu-db-pg17.tgz && echo ok                   # must print ok
+   ```
+   `<project>` is the compose project name (`balu` unless you set `COMPOSE_PROJECT_NAME`,
+   pass `-p`, or use a copied compose file without `name:`). Find the volume with
+   `docker volume ls --filter label=com.docker.compose.volume=balu-db`. The files hold all your
+   data: keep them private. Attachments are in the other volume, `balu-data`, which this
+   procedure does not touch; back it up as usual (see Production notes).
+2. Only when the dump check and `gzip -t` both passed, remove the old database volume: `docker volume rm <project>_balu-db`.
+3. In `docker-compose.yml` change the `db` service to `image: postgres:19-alpine` and
+   `- balu-db:/var/lib/postgresql` (the volume keeps its name; only the mount path
+   changes). Keep `balu-data`.
+4. Start only the database, wait until it accepts TCP connections, then restore before
+   the app starts (the app would otherwise create the schema itself and the restore
+   would collide with it):
+   ```sh
+   docker compose up -d db
+   until docker compose exec db pg_isready -q -h 127.0.0.1 -U balu -d balu; do sleep 1; done
+   docker compose exec -T db psql -h 127.0.0.1 --single-transaction -v ON_ERROR_STOP=1 -U balu -d balu < balu-pg17.sql
+   ```
+   If the restore fails nothing is loaded (single transaction), so you can fix the cause
+   and run it again.
+5. `docker compose up -d`, then check that your tasks are there, sign-in works and an
+   attachment downloads.
+6. After a few days of normal use delete `balu-pg17.sql` and `balu-db-pg17.tgz`.
+
+**Rollback** (decide before you use the upgraded instance: changes made on 19 are not
+carried back): `docker compose down`, `docker volume rm <project>_balu-db`, put the old
+compose file back, `docker compose up --no-start db`, then
+`docker run --rm -v <project>_balu-db:/to -v "$PWD":/from:ro alpine tar xzf /from/balu-db-pg17.tgz -C /to`
+and `docker compose up -d`.
+
+Later major upgrades work the same way, or with `pg_upgrade --link`, which the single
+`/var/lib/postgresql` mount makes possible.
 
 ## Claude Code (MCP)
 
