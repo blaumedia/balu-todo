@@ -45,11 +45,15 @@ overrides:
   "minimatch@10": "^11.0.10"
   "minimatch@11": "^11.0.10"
 # Transitive advisories reported by osv-scanner with no direct-dependency bump that fixes them:
-# cross-spawn < 7.1.0 (GHSA-ghv9-86vm-4v8m), terser < 5.51.3 (GHSA-6jpm-p5cq-9q44), ws 7.x < 7.5.14 and
-# 8.x < 8.23.0 (GHSA-37g9-w4hg-h9qr). Same major lines, so the consumers' ranges still accept them.
+# cross-spawn < 7.1.0 (GHSA-ghv9-86vm-4v8m), terser < 5.51.3 (GHSA-6jpm-p5cq-9q44) and ws 8.x < 8.23.0
+# (GHSA-37g9-w4hg-h9qr). Same major lines, so the consumers' ranges still accept them. cross-spawn 8 is
+# not a drop-in (ESM-only, named exports only; eslint and @expo/spawn-async call the CommonJS function),
+# so cross-spawn stays on 7.x. ws 7 consumers (metro, react-native, react-native dev middleware,
+# react-devtools-core) are forced to ws 8, which also fixes the advisory; ws 8 keeps WebSocket.Server and
+# those consumers parse messages with String()/JSON.parse, so Buffer payloads work.
   "cross-spawn@7": "^7.1.0"
   "terser@5": "^5.51.3"
-  "ws@7": "^7.5.14"
+  "ws@7": "^8.23.0"
   "ws@8": "^8.23.0"
 # css-what 6.x < 8.1.0 (GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4, GHSA-9j36-46c5-8qff) is pulled by css-select 5
 # via react-native-svg (CSS selector parsing in SvgCss/SvgXml only; the app does not call them). css-select 5 uses
