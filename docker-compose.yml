@@ -2,13 +2,13 @@ name: balu
 
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: balu
       POSTGRES_PASSWORD: ${BALU_DB_PASSWORD:?set BALU_DB_PASSWORD in .env - see .env.example}
       POSTGRES_DB: balu
     volumes:
-      - balu-db:/var/lib/postgresql/data
+      - balu-db:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U balu -d balu"]
       interval: 3s

@@ -32,6 +32,7 @@ The default project is `balu-e2e-<checkout dir>`. Environment variables:
 
 - Health is `GET /healthz`, not `/api/v1/health`.
 - The image is built, not live-mounted. Run `up` again after code changes.
+- An e2e stack created before the Postgres 19 image keeps 17 data in its volume and its `db` container refuses to start; run `stack.sh purge` and `up` again.
 - Never use the project `balu` (the dev data); `stack.sh` refuses it.
 - Cleanup is `stack.sh purge` (removes containers, volumes and the state dir). Every other
   `stack.sh` command (default path too) and the Python helpers refuse a state dir that is
