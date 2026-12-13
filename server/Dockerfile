@@ -5,11 +5,12 @@
 # Pinned to the *build* platform: the output is a pile of JS and CSS, identical
 # for every target arch, and running pnpm under QEMU turned the arm64 leg of the
 # multi-arch release build into the slowest thing in CI by far.
-FROM --platform=$BUILDPLATFORM node:22-alpine AS webbuild
+FROM --platform=$BUILDPLATFORM node:26-alpine AS webbuild
 ARG SKIP_WEB=1
 WORKDIR /build
 COPY . .
 RUN if [ "$SKIP_WEB" = "0" ] && [ -d apps/web ]; then \
+        npm install --global corepack@0.37.0 && \
         corepack enable && \
         pnpm install --frozen-lockfile && \
         pnpm --filter @balu/web build; \
