@@ -13,6 +13,13 @@ module.exports = defineConfig([
   expoConfig,
   { ignores: ['dist/**', 'web-build/**', '.expo/**', 'android/**', 'ios/**', 'expo-env.d.ts'] },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
+  {
+    // eslint-plugin-react 7.37.5 (via eslint-config-expo) auto-detects the React version
+    // with an API ESLint 10 removed (context.getFilename); an explicit version skips that.
+    // Keep in sync with `react` in package.json; remove once eslint-config-expo ships an
+    // eslint-plugin-react that supports ESLint 10.
+    settings: { react: { version: '19.3' } },
+  },
   { files: ['**/*.ts', '**/*.tsx'], rules: tsRecommendedRules },
   {
     // Test doubles are cast to `any` on purpose (see eslint.base.js at the root).

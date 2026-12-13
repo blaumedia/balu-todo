@@ -144,7 +144,7 @@ export async function purgeWorkspaceData(storage: AsyncKV, workspaceId: string):
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     discarded = Array.isArray(parsed) ? parsed.length : 0;
   } catch {
-    discarded = 0;
+    /* an unreadable queue counts nothing */
   }
   try {
     const raw = await storage.getItem(keys.lossNotice);
