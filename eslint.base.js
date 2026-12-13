@@ -1,4 +1,4 @@
-// Shared ESLint 9 flat config for packages/* (via eslint.config.js) and apps/web.
+// Shared ESLint 10 flat config for packages/* (via eslint.config.js) and apps/web.
 // apps/mobile builds on eslint-config-expo instead (apps/mobile/eslint.config.js).
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
