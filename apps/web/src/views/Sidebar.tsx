@@ -124,9 +124,10 @@ type RowHome = "live" | "archived";
  * rather than commit a half-typed name.
  */
 function rowHomeOf(projects: ReadonlyArray<Project>, showArchived: boolean, id: string): RowHome | null {
-  if (activeProjects(projects).some((p) => p.id === id)) return "live";
-  if (showArchived && archivedProjects(projects).some((p) => p.id === id)) return "archived";
-  return null;
+  const p = projects.find((x) => x.id === id);
+  if (!p || p.is_deleted) return null;
+  if (p.archived_at == null) return "live";
+  return showArchived ? "archived" : null;
 }
 
 /** Whether the user may write right now, read from the store: unlike a render-time value it is current inside an unmount blur. */

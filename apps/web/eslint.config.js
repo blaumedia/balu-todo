@@ -6,7 +6,7 @@ export default [
   {
     files: ["**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
-    // Same major (7.x) and rule set eslint-config-expo uses for mobile.
+    // react-hooks 7 recommended set, all React Compiler rules on (apps/mobile still turns four off, see its config).
     rules: reactHooks.configs.recommended.rules,
   },
 ];

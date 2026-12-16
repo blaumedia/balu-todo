@@ -41,7 +41,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
  * a content change that never happened.
  */
 function MetaLine({ task, locale, t }: { task: Task; locale: Locale; t: (k: TranslationKey) => string }) {
-  const nowMs = useNow();
+  // Never older than the task's own timestamps: a local edit must not read as "in the future".
+  const nowMs = Math.max(useNow(), Date.parse(task.updated_at), Date.parse(task.created_at));
   const changed = task.updated_at > task.created_at; // same test as the comment "edited" marker
   const items = [`${t("detail.metaCreated")} ${timestampLabel(task.created_at, nowMs, locale)}`];
   if (changed) items.push(`${t("detail.metaChanged")} ${timestampLabel(task.updated_at, nowMs, locale)}`);
