@@ -4,6 +4,7 @@ import type { Snapshot } from "@balu/sync-client";
 import { getSync } from "../lib/clients.js";
 import { timestampLabel } from "../lib/format.js";
 import { canWrite, useMyRole } from "../lib/role.js";
+import { useNow } from "../lib/useNow.js";
 import { useT } from "../lib/useT.js";
 import type { TranslationKey } from "../i18n/index.js";
 import { useApp } from "../store/app.js";
@@ -40,7 +41,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
  * a content change that never happened.
  */
 function MetaLine({ task, locale, t }: { task: Task; locale: Locale; t: (k: TranslationKey) => string }) {
-  const nowMs = Date.now();
+  const nowMs = useNow();
   const changed = task.updated_at > task.created_at; // same test as the comment "edited" marker
   const items = [`${t("detail.metaCreated")} ${timestampLabel(task.created_at, nowMs, locale)}`];
   if (changed) items.push(`${t("detail.metaChanged")} ${timestampLabel(task.updated_at, nowMs, locale)}`);
@@ -220,10 +221,14 @@ export function DetailPanel({ snapshot }: { snapshot: Snapshot }) {
   const [title, setTitle] = useState(task?.title ?? "");
   const [notes, setNotes] = useState(task?.notes ?? "");
 
-  useEffect(() => {
+  // Re-seed the drafts when the task or its stored title/notes change (adjusting
+  // state while rendering, not in an effect, so no frame shows the stale draft).
+  const [seed, setSeed] = useState({ id: task?.id, title: task?.title, notes: task?.notes });
+  if (seed.id !== task?.id || seed.title !== task?.title || seed.notes !== task?.notes) {
+    setSeed({ id: task?.id, title: task?.title, notes: task?.notes });
     setTitle(task?.title ?? "");
     setNotes(task?.notes ?? "");
-  }, [task?.id, task?.title, task?.notes]);
+  }
 
   // Self-heal a dangling selection - but only once the server has confirmed
   // the replica (`status === "synced"`). Do NOT gate on syncToken: hydrate()

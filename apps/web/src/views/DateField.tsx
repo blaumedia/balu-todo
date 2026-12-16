@@ -27,9 +27,12 @@ export function DateField({ value, today, locale, t, onChange, autoOpen = false,
   const [text, setText] = useState("");
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Open when autoOpen turns on (adjusting state while rendering, not in an effect).
+  const [prevAutoOpen, setPrevAutoOpen] = useState(autoOpen);
+  if (autoOpen !== prevAutoOpen) {
+    setPrevAutoOpen(autoOpen);
     if (autoOpen) setOpen(true);
-  }, [autoOpen]);
+  }
 
   useEffect(() => {
     if (!open) return;

@@ -74,12 +74,16 @@ export function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
+  // Clear the query each time the palette opens (adjusting state while rendering).
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setQuery("");
+  }
+
   useEffect(() => {
-    if (open) {
-      setQuery("");
-      // focus after the overlay mounts
-      requestAnimationFrame(() => inputRef.current?.focus());
-    }
+    // focus after the overlay mounts
+    if (open) requestAnimationFrame(() => inputRef.current?.focus());
   }, [open]);
 
   function close() {
@@ -237,10 +241,13 @@ export function CommandPalette() {
   // Seed the highlight with the first row's id on open and on query change, so
   // a remote change that reorders the commands cannot shift it. If the tracked
   // row vanishes, nothing is highlighted (Enter does nothing) until an arrow key.
-  useEffect(() => {
-    if (open) setActiveId(flat[0]?.id ?? null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, query]);
+  // Adjusted while rendering, keyed on open + query.
+  const seedKey = open ? query : null;
+  const [seededKey, setSeededKey] = useState<string | null>(null);
+  if (seedKey !== seededKey) {
+    setSeededKey(seedKey);
+    if (seedKey !== null) setActiveId(flat[0]?.id ?? null);
+  }
 
   const active = flat.findIndex((e) => e.id === activeId);
 

@@ -81,8 +81,20 @@ export function MembersSection({ snapshot }: { snapshot: Snapshot }) {
   }, [wsId, canManage]);
 
   useEffect(() => {
-    void loadInvites();
-  }, [loadInvites]);
+    if (!wsId || !canManage) return;
+    let stale = false;
+    api
+      .listInvites(wsId)
+      .then((list) => {
+        if (!stale) setInvites(list);
+      })
+      .catch(() => {
+        /* backend may not be live yet — leave the list empty */
+      });
+    return () => {
+      stale = true;
+    };
+  }, [wsId, canManage]);
 
   function handleApiError(e: unknown) {
     if (e instanceof ApiError && e.code === "last_owner") showToast(t("members.lastOwner"), { tone: "error" });
