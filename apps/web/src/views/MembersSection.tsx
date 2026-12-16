@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { assignableRoles, canChangeMemberRole, canRemoveMember } from "@balu/domain";
 import type { Invite, InviteRole, Member, Role } from "@balu/domain";
 import type { Snapshot } from "@balu/sync-client";
@@ -51,6 +51,15 @@ function RoleBadge({ role, t }: { role: Role; t: (k: TranslationKey) => string }
   );
 }
 
+/** The workspace's active invites, or null when the request fails (the backend may not be live yet: leave the list as it is). */
+async function fetchInvites(wsId: string): Promise<Invite[] | null> {
+  try {
+    return await api.listInvites(wsId);
+  } catch {
+    return null;
+  }
+}
+
 export function MembersSection({ snapshot }: { snapshot: Snapshot }) {
   const { t, locale } = useT();
   const workspace = useApp((s) => s.workspace);
@@ -71,18 +80,22 @@ export function MembersSection({ snapshot }: { snapshot: Snapshot }) {
 
   const wsId = workspace?.id;
 
-  const loadInvites = useCallback(async () => {
+  async function loadInvites() {
     if (!wsId || !canManage) return;
-    try {
-      setInvites(await api.listInvites(wsId));
-    } catch {
-      /* backend may not be live yet — leave the list empty */
-    }
-  }, [wsId, canManage]);
+    const list = await fetchInvites(wsId);
+    if (list) setInvites(list);
+  }
 
   useEffect(() => {
-    void loadInvites();
-  }, [loadInvites]);
+    if (!wsId || !canManage) return;
+    let stale = false;
+    void fetchInvites(wsId).then((list) => {
+      if (list && !stale) setInvites(list);
+    });
+    return () => {
+      stale = true;
+    };
+  }, [wsId, canManage]);
 
   function handleApiError(e: unknown) {
     if (e instanceof ApiError && e.code === "last_owner") showToast(t("members.lastOwner"), { tone: "error" });

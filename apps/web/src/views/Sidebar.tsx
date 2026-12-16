@@ -12,7 +12,7 @@ import type { Snapshot } from "@balu/sync-client";
 import { getSync } from "../lib/clients.js";
 import { dragKind, projectRowData, setDragResolver } from "../lib/drag.js";
 import { archivedViewProjectId } from "../lib/quickadd.js";
-import { canWrite, useMyRole } from "../lib/role.js";
+import { canWrite, roleIn, useMyRole } from "../lib/role.js";
 import { useT } from "../lib/useT.js";
 import { useApp } from "../store/app.js";
 import type { TranslationKey } from "../i18n/index.js";
@@ -115,6 +115,26 @@ function SortableProject({ project, active, onClick, draggable, menu }: { projec
   );
 }
 
+type RowHome = "live" | "archived";
+
+/**
+ * Where a project's row is rendered: the live list, the archive list (only while it is
+ * expanded) or nowhere. A rename input unmounts when its project leaves that spot
+ * (archived or deleted on another device); the unmount fires blur, which must cancel
+ * rather than commit a half-typed name.
+ */
+function rowHomeOf(projects: ReadonlyArray<Project>, showArchived: boolean, id: string): RowHome | null {
+  const p = projects.find((x) => x.id === id);
+  if (!p || p.is_deleted) return null;
+  if (p.archived_at == null) return "live";
+  return showArchived ? "archived" : null;
+}
+
+/** Whether the user may write right now, read from the store: unlike a render-time value it is current inside an unmount blur. */
+function writableNow(): boolean {
+  return canWrite(roleIn(useApp.getState()));
+}
+
 export function Sidebar({ snapshot }: { snapshot: Snapshot }) {
   const { t } = useT();
   const view = useApp((s) => s.view);
@@ -124,15 +144,16 @@ export function Sidebar({ snapshot }: { snapshot: Snapshot }) {
   const writable = canWrite(role);
   // A role downgrade unmounts the inline inputs *during* the commit, before
   // effects run, so their blur handlers fire while the closure still holds the
-  // stale writable=true. This ref is updated in the render body, so finishRename
-  // and finishCreate see the current value even on an unmount blur.
-  const writableRef = useRef(writable);
-  writableRef.current = writable;
+  // stale writable=true. finishRename and finishCreate therefore read the role
+  // from the store at call time (see writableNow) instead of from the closure.
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [menu, setMenu] = useState<{ projectId: string; anchor: MenuAnchor; returnFocus?: HTMLElement | null } | null>(null);
-  const [renamingId, setRenamingId] = useState<string | null>(null);
+  // The project being renamed and the spot (live list or archive list) its row was in
+  // when the rename started.
+  const [renaming, setRenaming] = useState<{ id: string; home: RowHome | null } | null>(null);
+  const renamingId = renaming?.id ?? null;
   const [renameValue, setRenameValue] = useState("");
   // Guards against the unmount blur re-committing a rename that Enter or
   // Escape already settled (unmounting the focused input fires blur).
@@ -156,16 +177,6 @@ export function Sidebar({ snapshot }: { snapshot: Snapshot }) {
   const archived = archivedProjects(snapshot.projects);
   // Like mobile: no add button on an archived project's view (Cmd-N explains why).
   const archivedView = archivedViewProjectId(view, snapshot.projects, snapshot.idAliases) !== null;
-  // Where each project row is rendered right now. A rename input unmounts when
-  // its project leaves that spot (archived or deleted on another device); the
-  // unmount fires blur, which must cancel rather than commit a half-typed name.
-  // Render-body ref for the same reason as writableRef.
-  const rowHome = useRef(new Map<string, "live" | "archived">());
-  rowHome.current = new Map<string, "live" | "archived">([
-    ...projects.map((p) => [p.id, "live"] as const),
-    ...(showArchived ? archived.map((p) => [p.id, "archived"] as const) : []),
-  ]);
-  const renameHome = useRef<"live" | "archived" | null>(null);
 
   function startAdding() {
     createDone.current = false;
@@ -176,7 +187,7 @@ export function Sidebar({ snapshot }: { snapshot: Snapshot }) {
     if (createDone.current) return;
     createDone.current = true;
     const trimmed = name.trim();
-    if (save && writableRef.current && trimmed) {
+    if (save && writableNow() && trimmed) {
       const colors = ["blue", "violet", "green", "amber", "rose", "teal", "indigo", "orange"] as const;
       const color = colors[projects.length % colors.length]!;
       getSync()?.mutate({ type: "project_add", args: { name: trimmed, color } });
@@ -186,10 +197,9 @@ export function Sidebar({ snapshot }: { snapshot: Snapshot }) {
   }
 
   function startRename(p: Project) {
-    renameHome.current = rowHome.current.get(p.id) ?? null;
     renameDone.current = false;
     setRenameValue(p.name);
-    setRenamingId(p.id);
+    setRenaming({ id: p.id, home: rowHomeOf(snapshot.projects, showArchived, p.id) });
   }
 
   function finishRename(p: Project, save: boolean) {
@@ -197,9 +207,11 @@ export function Sidebar({ snapshot }: { snapshot: Snapshot }) {
     renameDone.current = true;
     const trimmed = renameValue.trim();
     // The row left the spot it was renamed in: this blur is the unmount, not the user.
-    const stillThere = rowHome.current.get(p.id) === renameHome.current;
-    if (save && stillThere && writableRef.current && trimmed && trimmed !== p.name) getSync()?.mutate({ type: "project_update", args: { id: p.id, name: trimmed } });
-    setRenamingId(null);
+    // The unmount blur may run before this closure's snapshot is replaced, so read the
+    // replica's current projects.
+    const stillThere = rowHomeOf(getSync()?.getSnapshot().projects ?? snapshot.projects, showArchived, p.id) === renaming?.home;
+    if (save && stillThere && writableNow() && trimmed && trimmed !== p.name) getSync()?.mutate({ type: "project_update", args: { id: p.id, name: trimmed } });
+    setRenaming(null);
   }
 
   const closeMenu = useCallback(() => setMenu(null), []);
@@ -210,35 +222,25 @@ export function Sidebar({ snapshot }: { snapshot: Snapshot }) {
       })
     : undefined;
 
-  // A viewer (role revoked while the menu or an inline edit is live) must not
-  // keep a menu full of write actions or an editable input. The render-time
-  // writableRef blocks the blur mutation (the input unmounts during the
-  // commit, before this effect runs); this effect only clears UI state.
-  useEffect(() => {
-    if (writable) return;
-    setMenu(null);
-    setRenamingId(null);
-    setAdding(false);
-    setName("");
-  }, [writable]);
-
   const menuProject = menu ? snapshot.projects.find((x) => x.id === menu.projectId && !x.is_deleted) : undefined;
 
+  // Stale UI state is cleared while rendering (not in effects), so it never paints.
+  // A viewer (role revoked while the menu or an inline edit is live) must not keep a
+  // menu full of write actions or an editable input. writableNow blocks the blur
+  // mutation (the input unmounts during the commit); this only clears UI state.
+  if (!writable && (menu || renaming || adding || name)) {
+    setMenu(null);
+    setRenaming(null);
+    setAdding(false);
+    setName("");
+  }
   // The menu's project can vanish underneath it (deleted elsewhere in the
   // snapshot); drop the dangling state instead of silently rendering nothing.
-  useEffect(() => {
-    if (menu && !menuProject) setMenu(null);
-  }, [menu, menuProject]);
-
+  if (menu && !menuProject) setMenu(null);
   // The renamed row left the spot it was renamed in without a blur (deleted,
   // archived, or the archive list was hidden): clear the state so the input
   // cannot reappear with a stale value.
-  useEffect(() => {
-    if (renamingId && rowHome.current.get(renamingId) !== renameHome.current) {
-      renameDone.current = true;
-      setRenamingId(null);
-    }
-  }, [renamingId, snapshot.projects, showArchived]);
+  if (renaming && rowHomeOf(snapshot.projects, showArchived, renaming.id) !== renaming.home) setRenaming(null);
 
   // Project reorder → per-project `project_update` sort_order (contract §5.4 has
   // no project_reorder command; sort_order patches are the sanctioned path).

@@ -4,6 +4,7 @@ import type { Snapshot } from "@balu/sync-client";
 import { getSync } from "../lib/clients.js";
 import { relativeTime } from "../lib/format.js";
 import { canManageMembers, canWrite, useMyRole } from "../lib/role.js";
+import { useNow } from "../lib/useNow.js";
 import { useT } from "../lib/useT.js";
 import { useApp } from "../store/app.js";
 import { Icon } from "../components/Icon.js";
@@ -31,7 +32,7 @@ export function CommentsSection({ snapshot, taskId }: { snapshot: Snapshot; task
 
   const comments = commentsForTask(snapshot.comments, taskId);
   const members = new Map(snapshot.members.map((m) => [m.id, m]));
-  const nowMs = Date.now();
+  const nowMs = useNow();
 
   const [draft, setDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);

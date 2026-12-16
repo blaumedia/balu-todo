@@ -45,7 +45,9 @@ export function Menu({ anchor, items, onClose, returnFocus, children }: { anchor
   // listeners below are bound once instead of being re-bound (and re-focusing)
   // on every parent re-render.
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   // Keep the menu inside the viewport (a row near the bottom of the sidebar
   // would otherwise open off-screen).

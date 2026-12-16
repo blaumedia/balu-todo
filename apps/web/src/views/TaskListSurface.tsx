@@ -382,7 +382,13 @@ export function TaskListSurface({ groups, emptyLabel, showProject, hideTodayDate
   // With showEmptyGroups the headers alone are worth rendering, so an empty
   // project still shows its sections. Zero tasks and zero headers stays empty.
   const hasAny = flat.length > 0 || (showEmptyGroups === true && groups.some((g) => g.header));
-  let runningIndex = -1;
+  // Index of each group's first task in the flat list (the keyboard-focus index space).
+  const groupStart: number[] = [];
+  let seen = 0;
+  for (const g of groups) {
+    groupStart.push(seen);
+    seen += g.tasks.length;
+  }
 
   const rows = (
     <div
@@ -397,11 +403,10 @@ export function TaskListSurface({ groups, emptyLabel, showProject, hideTodayDate
         padding: "6px 8px",
       }}
     >
-      {groups.map((g) => {
+      {groups.map((g, gi) => {
         const groupIds = g.tasks.map((tk) => tk.id);
-        const body = g.tasks.map((task) => {
-          runningIndex += 1;
-          const selected = runningIndex === focusedIndex;
+        const body = g.tasks.map((task, ti) => {
+          const selected = groupStart[gi]! + ti === focusedIndex;
           if (rowsDraggable) {
             return (
               <DraggableRow
