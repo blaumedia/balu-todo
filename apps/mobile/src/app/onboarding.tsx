@@ -30,27 +30,24 @@ import { useColumnPadding } from '../hooks/use-layout';
 import { FORM_MAX_WIDTH } from '../lib/layout';
 
 // The form view whose bottom (its lowest button) must end up above the IME.
-interface RevealTarget {
-  ref: React.Ref<ViewInstance>;
-  onLayout: (e: LayoutChangeEvent) => void;
-}
+type RevealTargetRef = React.Ref<ViewInstance>;
 
 export default function Onboarding() {
   const theme = useTheme();
   const { t } = useT();
   const insets = useSafeAreaInsets();
   const column = useColumnPadding(FORM_MAX_WIDTH);
-  const keyboardReveal = useKeyboardReveal({ topInset: insets.top });
+  const { ref: revealRef, targetRef: revealTargetRef, onTargetLayout, onScroll, scrollEventThrottle, onKeyboardSettled, onTouchStart, onTouchEnd, onTouchCancel } = useKeyboardReveal({ topInset: insets.top });
   const serverUrl = useApp((s) => s.serverUrl);
   const setServerUrl = useApp((s) => s.setServerUrl);
   // "Change server" clears the stored URL; keep the last value so the input
   // is pre-filled for editing instead of starting from scratch.
-  const lastServerUrl = useRef(serverUrl);
-  if (serverUrl) lastServerUrl.current = serverUrl;
+  const [lastServerUrl, setLastServerUrl] = useState(serverUrl);
+  if (serverUrl && serverUrl !== lastServerUrl) setLastServerUrl(serverUrl);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView ref={keyboardReveal.ref} onScroll={keyboardReveal.onScroll} onTouchStart={keyboardReveal.onTouchStart} onTouchEnd={keyboardReveal.onTouchEnd} onTouchCancel={keyboardReveal.onTouchCancel} scrollEventThrottle={keyboardReveal.scrollEventThrottle} contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24, paddingLeft: gutter + column.left, paddingRight: gutter + column.right }]} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={revealRef} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel} scrollEventThrottle={scrollEventThrottle} contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24, paddingLeft: gutter + column.left, paddingRight: gutter + column.right }]} keyboardShouldPersistTaps="handled">
         <View style={styles.brand}>
           <LinearGradient colors={[theme.gradientFrom, theme.gradientTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logo}>
             <Icon name="check" size={34} color="#fff" strokeWidth={3} />
@@ -60,17 +57,17 @@ export default function Onboarding() {
         </View>
 
         {serverUrl ? (
-          <AuthStep revealTarget={{ ref: keyboardReveal.targetRef, onLayout: keyboardReveal.onTargetLayout }} serverUrl={serverUrl} onChangeServer={() => setServerUrl(null)} />
+          <AuthStep revealTargetRef={revealTargetRef} onRevealTargetLayout={onTargetLayout} serverUrl={serverUrl} onChangeServer={() => setServerUrl(null)} />
         ) : (
-          <ServerStep revealTarget={{ ref: keyboardReveal.targetRef, onLayout: keyboardReveal.onTargetLayout }} initialValue={lastServerUrl.current ?? ''} onConfirm={setServerUrl} />
+          <ServerStep revealTargetRef={revealTargetRef} onRevealTargetLayout={onTargetLayout} initialValue={lastServerUrl ?? ''} onConfirm={setServerUrl} />
         )}
-        <AndroidKeyboardSpacer bottomInset={insets.bottom} onKeyboardSettled={keyboardReveal.onKeyboardSettled} />
+        <AndroidKeyboardSpacer bottomInset={insets.bottom} onKeyboardSettled={onKeyboardSettled} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-function ServerStep({ initialValue, onConfirm, revealTarget }: { initialValue: string; onConfirm: (url: string) => void; revealTarget: RevealTarget }) {
+function ServerStep({ initialValue, onConfirm, revealTargetRef, onRevealTargetLayout }: { initialValue: string; onConfirm: (url: string) => void; revealTargetRef: RevealTargetRef; onRevealTargetLayout: (e: LayoutChangeEvent) => void }) {
   const theme = useTheme();
   const { t } = useT();
   const [value, setValue] = useState(initialValue);
@@ -120,7 +117,7 @@ function ServerStep({ initialValue, onConfirm, revealTarget }: { initialValue: s
   };
 
   return (
-    <View ref={revealTarget.ref} onLayout={revealTarget.onLayout} collapsable={false} style={styles.form}>
+    <View ref={revealTargetRef} onLayout={onRevealTargetLayout} collapsable={false} style={styles.form}>
       <Text style={[styles.stepTitle, { color: theme.textPrimary }]}>{t('onboarding.serverTitle')}</Text>
       <Text style={[styles.hint, { color: theme.textSecondary }]}>{t('onboarding.serverHint')}</Text>
       <Field
@@ -176,7 +173,7 @@ function ServerStep({ initialValue, onConfirm, revealTarget }: { initialValue: s
   );
 }
 
-function AuthStep({ serverUrl, onChangeServer, revealTarget }: { serverUrl: string; onChangeServer: () => void; revealTarget: RevealTarget }) {
+function AuthStep({ serverUrl, onChangeServer, revealTargetRef, onRevealTargetLayout }: { serverUrl: string; onChangeServer: () => void; revealTargetRef: RevealTargetRef; onRevealTargetLayout: (e: LayoutChangeEvent) => void }) {
   const theme = useTheme();
   const { t } = useT();
   const loginNotice = useApp((s) => s.loginNotice);
@@ -234,7 +231,7 @@ function AuthStep({ serverUrl, onChangeServer, revealTarget }: { serverUrl: stri
   };
 
   return (
-    <View ref={revealTarget.ref} onLayout={revealTarget.onLayout} collapsable={false} style={styles.form}>
+    <View ref={revealTargetRef} onLayout={onRevealTargetLayout} collapsable={false} style={styles.form}>
       <Text style={[styles.stepTitle, { color: theme.textPrimary }]}>
         {mode === 'login' ? t('auth.loginTitle') : t('auth.registerTitle')}
       </Text>

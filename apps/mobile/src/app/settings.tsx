@@ -50,7 +50,7 @@ export default function SettingsScreen() {
   const { t } = useT();
   const insets = useSafeAreaInsets();
   const column = useColumnPadding(FORM_MAX_WIDTH);
-  const keyboardReveal = useKeyboardReveal();
+  const { ref: revealRef, onScroll, onTouchStart, onTouchEnd, onTouchCancel, scrollEventThrottle, onKeyboardSettled } = useKeyboardReveal();
   const user = useApp((s) => s.user);
   const workspace = useApp((s) => s.workspace);
   const memberships = useApp((s) => s.memberships);
@@ -261,12 +261,12 @@ export default function SettingsScreen() {
     <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top }}>
       <StackHeader title={t('settings.title')} backFallback="/today" maxWidth={FORM_MAX_WIDTH} />
       <ScrollView
-        ref={keyboardReveal.ref}
-        onScroll={keyboardReveal.onScroll}
-        onTouchStart={keyboardReveal.onTouchStart}
-        onTouchEnd={keyboardReveal.onTouchEnd}
-        onTouchCancel={keyboardReveal.onTouchCancel}
-        scrollEventThrottle={keyboardReveal.scrollEventThrottle}
+        ref={revealRef}
+        onScroll={onScroll}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchCancel}
+        scrollEventThrottle={scrollEventThrottle}
         contentContainerStyle={[styles.content, { paddingLeft: gutter + column.left, paddingRight: gutter + column.right }]}
         keyboardShouldPersistTaps="handled"
         // iOS only: keeps the inline delete confirmation above the keyboard.
@@ -553,7 +553,7 @@ export default function SettingsScreen() {
 
         <Button title={t('settings.logout')} variant="secondary" danger onPress={doLogout} disabled={leavingUi} style={{ marginTop: space.s6 }} />
         <View style={{ height: space.s8 }} />
-        <AndroidKeyboardSpacer bottomInset={insets.bottom} onKeyboardSettled={keyboardReveal.onKeyboardSettled} />
+        <AndroidKeyboardSpacer bottomInset={insets.bottom} onKeyboardSettled={onKeyboardSettled} />
       </ScrollView>
     </View>
   );

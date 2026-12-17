@@ -77,8 +77,8 @@ export function BottomSheet({ visible, onClose, children, full }: BottomSheetPro
 
   useEffect(() => {
     if (visible) {
-      offset.value = slideFrom;
-      offset.value = withSpring(0, { damping: 24, stiffness: 240 });
+      offset.set(slideFrom);
+      offset.set(withSpring(0, { damping: 24, stiffness: 240 }));
     }
     // A resize while open must not replay the entrance, so slideFrom is not a dependency.
   }, [visible, offset]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -98,18 +98,18 @@ export function BottomSheet({ visible, onClose, children, full }: BottomSheetPro
 
   const pan = Gesture.Pan()
     .onUpdate((e) => {
-      offset.value = Math.max(0, e.translationY);
+      offset.set(Math.max(0, e.translationY));
     })
     .onEnd((e) => {
       if (e.translationY > 120 || e.velocityY > 900) {
         runOnJS(onClose)();
       } else {
-        offset.value = withSpring(0, { damping: 22, stiffness: 220 });
+        offset.set(withSpring(0, { damping: 22, stiffness: 220 }));
       }
     });
 
   const sheetStyle = useAnimatedStyle(() =>
-    side ? { transform: [{ translateX: offset.value }] } : { transform: [{ translateY: offset.value }] },
+    side ? { transform: [{ translateX: offset.get() }] } : { transform: [{ translateY: offset.get() }] },
   );
 
   if (!visible) return null;

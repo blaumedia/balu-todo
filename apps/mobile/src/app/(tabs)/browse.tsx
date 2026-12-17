@@ -26,7 +26,7 @@ export default function BrowseScreen() {
   const { t } = useT();
   const insets = useSafeAreaInsets();
   const column = useColumnPadding();
-  const keyboardReveal = useKeyboardReveal();
+  const { ref: revealRef, setOffset, onTouchStart, onTouchEnd, onTouchCancel, onKeyboardSettled } = useKeyboardReveal();
   const snap = useSnapshot();
   const setContext = useApp((s) => s.setContext);
   const user = useApp((s) => s.user);
@@ -186,7 +186,7 @@ export default function BrowseScreen() {
         </>
       ) : null}
 
-      <AndroidKeyboardSpacer bottomInset={insets.bottom} onKeyboardSettled={keyboardReveal.onKeyboardSettled} />
+      <AndroidKeyboardSpacer bottomInset={insets.bottom} onKeyboardSettled={onKeyboardSettled} />
     </View>
   );
 
@@ -194,11 +194,11 @@ export default function BrowseScreen() {
     <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top }}>
       <ScreenHeader title={t('nav.browse')} right={<HeaderActions />} />
       <DraggableFlatList
-        ref={keyboardReveal.ref}
-        onScrollOffsetChange={keyboardReveal.setOffset}
-        onTouchStart={keyboardReveal.onTouchStart}
-        onTouchEnd={keyboardReveal.onTouchEnd}
-        onTouchCancel={keyboardReveal.onTouchCancel}
+        ref={revealRef}
+        onScrollOffsetChange={setOffset}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchCancel}
         data={projects}
         keyExtractor={(p) => p.id}
         renderItem={renderProject}

@@ -1,7 +1,7 @@
 import { todayLocalISO, type IsoDate } from '@balu/domain';
 import { parseQuickAdd } from '@balu/nl-parser';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { relativeDate } from '../lib/format';
 import { useT } from '../i18n';
@@ -66,19 +66,19 @@ export function DateField({ icon, label, value, onChange, disabled = false }: Da
   // Stable identity: the Android wrapper re-opens the dialog whenever the `onChange`
   // identity or the `value` timestamp changes, so both must stay stable while it is open.
   const latestOnChange = useRef(onChange);
-  latestOnChange.current = onChange;
+  useLayoutEffect(() => {
+    latestOnChange.current = onChange;
+  });
   const onPickerChange = useCallback((e: DateTimePickerEvent, d?: Date) => {
     setPickerSeed(null);
     if (e.type === 'set' && d) latestOnChange.current(dateToIso(d));
   }, []);
 
   // A role drop to viewer mid-edit must not leave a stale picker or input behind.
-  useEffect(() => {
-    if (disabled) {
-      setPickerSeed(null);
-      setEditing(false);
-    }
-  }, [disabled]);
+  if (disabled && (pickerSeed !== null || editing)) {
+    setPickerSeed(null);
+    setEditing(false);
+  }
 
   return (
     <View style={[styles.row, { borderBottomColor: theme.border }]}>

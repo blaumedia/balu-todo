@@ -50,14 +50,14 @@ function EdgeGuardedSwipeable({ renderSwipe }: { renderSwipe: (requireToFail: Sw
         hitSlop: { left: 0, width: EDGE_BACK_ZONE },
         onTouchesDown: (e) => {
           'worklet';
-          startX.value = e.allTouches[0]?.x ?? 0;
-          startY.value = e.allTouches[0]?.y ?? 0;
+          startX.set(e.allTouches[0]?.x ?? 0);
+          startY.set(e.allTouches[0]?.y ?? 0);
         },
         onTouchesMove: (e) => {
           'worklet';
           const touch = e.allTouches[0];
           if (!touch) return;
-          if (touch.x - startX.value < -10 || Math.abs(touch.y - startY.value) > 10) GestureStateManager.fail(e.handlerTag);
+          if (touch.x - startX.get() < -10 || Math.abs(touch.y - startY.get()) > 10) GestureStateManager.fail(e.handlerTag);
         },
         onTouchesUp: (e) => {
           'worklet';

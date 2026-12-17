@@ -1,6 +1,6 @@
 import { addDaysISO, dowISO, todayLocalISO, type IsoDate } from '@balu/domain';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '../components/BottomSheet';
 import { Icon, type IconName } from '../components/Icon';
@@ -36,9 +36,7 @@ export function ScheduleSheet() {
   // re-renders on every sync tick. Same approach as DateField.
   const [pickerFor, setPickerFor] = useState<{ id: string; seed: Date } | null>(null);
   const showPicker = schedulePickerOpen(pickerFor?.id ?? null, taskId);
-  useEffect(() => {
-    if (taskId == null) setPickerFor(null);
-  }, [taskId]);
+  if (taskId == null && pickerFor !== null) setPickerFor(null);
 
   // The role can drop while the sheet is open; close and clear the target so it
   // cannot pop up again by itself later.
@@ -69,7 +67,9 @@ export function ScheduleSheet() {
 
   // Stable identity (see the seed note above); reads the live task via a ref.
   const latest = useRef({ taskId, close });
-  latest.current = { taskId, close };
+  useLayoutEffect(() => {
+    latest.current = { taskId, close };
+  });
   const onPickerChange = useCallback((e: DateTimePickerEvent, d?: Date) => {
     setPickerFor(null);
     const cur = latest.current;
