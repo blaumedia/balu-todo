@@ -14,6 +14,14 @@
     "schedule": ["after 6am and before 9am on monday"]
   },
   "major": {"dependencyDashboardApproval": true},
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "tool pins: CI downloads of a release archive (uv). A '# renovate: datasource=... depName=...' line is followed by <NAME>_VERSION and <NAME>_SHA256 in an env block; Renovate bumps the version and the SHA-256 of the archive together, so the checksum check in the job keeps passing.",
+      "managerFilePatterns": ["/^\\.(gitea|github)\\/workflows\\/[^/]+\\.ya?ml$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n[ \\t]*[A-Z0-9_]+_VERSION: \"(?<currentValue>[^\"\\s]+)\"\\n[ \\t]*[A-Z0-9_]+_SHA256: (?<currentDigest>[a-f0-9]{64})(?:\\s|$)"]
+    }
+  ],
   "packageRules": [
     {
       "description": "One PR for all minor, patch and digest updates; every major update gets its own PR, opened only after it is approved in the Dependency Dashboard (security-fix PRs from OSV data excepted).",
@@ -42,8 +50,8 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "npm, PyPI, Go and Maven/Gradle releases wait one day against supply-chain attacks. Security-fix PRs from OSV data (direct dependencies only; transitive osv-scanner findings need a manual lockfile update or an overrides entry) are not delayed: they are forced through the vulnerabilityAlerts block, whose default sets minimumReleaseAge to null. Docker images, GitHub Actions and digests are not delayed.",
-      "matchDatasources": ["npm", "pypi", "go", "maven"],
+      "description": "npm, PyPI, Go, Maven/Gradle and GitHub release (CI tool pins) releases wait one day against supply-chain attacks. Security-fix PRs from OSV data (direct dependencies only; transitive osv-scanner findings need a manual lockfile update or an overrides entry) are not delayed: they are forced through the vulnerabilityAlerts block, whose default sets minimumReleaseAge to null. Docker images, GitHub Actions and digests are not delayed.",
+      "matchDatasources": ["npm", "pypi", "go", "maven", "github-release-attachments"],
       "matchUpdateTypes": ["major", "minor", "patch"],
       "minimumReleaseAge": "1 day"
     },
