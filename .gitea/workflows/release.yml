@@ -57,7 +57,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install uv
-        run: curl -LsSf https://astral.sh/uv/install.sh | sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        env:
+          # Pinned version plus SHA-256 of the linux/amd64 archive (the release's .sha256 asset).
+          # Renovate bumps both together (renovate.json, "tool pins").
+          # renovate: datasource=github-release-attachments depName=astral-sh/uv
+          UV_VERSION: "0.13.17"
+          UV_SHA256: aed32e5d7f83da8d91dc5cd266791282eb2c4d0393ae825d26786d1cf72ac55c
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64 || { echo "The pinned uv binary is linux/amd64, the runner is $(uname -m)." >&2; exit 1; }
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/uv.tar.gz" \
+            "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${UV_SHA256}  $RUNNER_TEMP/uv.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/uv-bin"
+          tar -xzf "$RUNNER_TEMP/uv.tar.gz" -C "$RUNNER_TEMP/uv-bin" --strip-components=1
+          echo "$RUNNER_TEMP/uv-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/uv-bin/uv" --version
       - name: Wait for Postgres
         # The service container races the job when its image is already cached
         # on the runner (first run passed only because the pull was slow).
