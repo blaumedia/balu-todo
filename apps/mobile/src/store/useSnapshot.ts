@@ -25,8 +25,9 @@ export function useSnapshot(): Snapshot {
   // Components (e.g. the root-level sheets) can mount before bootApp() has
   // created the sync client. Subscribe to the client itself
   // (useSyncExternalStore) so its creation triggers a re-render that re-wires
-  // the store subscription — a plain `getSync()` read here left early mounters stuck on the empty snapshot
-  // forever (detail sheet never opened after a cold start).
+  // the store subscription: a plain `getSync()` read here left early mounters
+  // stuck on the empty snapshot forever (detail sheet never opened after a
+  // cold start).
   const sync = useSyncExternalStore(subscribeSyncClient, getSync, getSync);
   return useSyncExternalStore(
     sync ? sync.subscribe : noopSubscribe,
