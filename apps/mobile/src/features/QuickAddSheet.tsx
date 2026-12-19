@@ -35,14 +35,21 @@ export function QuickAddSheet() {
   const refocusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const today = todayLocalISO();
 
-  // Refocus + clear each time the sheet opens (capture is sacred, DESIGN §1).
-  useEffect(() => {
+  // Clear each time the sheet opens (capture is sacred, DESIGN §1): the state is reset while rendering
+  // the open transition, the ref and the refocus follow in the effect below.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
       setText('');
-      latestText.current = '';
       // A backdrop-dismiss mid-composition can leave the IME holding stale
       // text that a reopened composer would silently submit — remount too.
       if (Platform.OS === 'android') setInputEpoch((e) => e + 1);
+    }
+  }
+  useEffect(() => {
+    if (open) {
+      latestText.current = '';
       const timer = setTimeout(() => inputRef.current?.focus(), 250);
       return () => {
         clearTimeout(timer);

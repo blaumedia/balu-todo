@@ -1,5 +1,5 @@
 import type { Snapshot } from '@balu/sync-client';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { commentCountsByTask, type Label, type Member, type Project, type Section } from '@balu/domain';
 import { getSync, subscribeSyncClient } from '../lib/clients';
 
@@ -23,16 +23,12 @@ const noopSubscribe = (): (() => void) => () => {};
 /** Bind the sync-client replica snapshot into React via useSyncExternalStore. */
 export function useSnapshot(): Snapshot {
   // Components (e.g. the root-level sheets) can mount before bootApp() has
-  // created the sync client. Track the client as state so its creation
-  // triggers a re-render that re-wires the store subscription — a plain
-  // `getSync()` read here left early mounters stuck on the empty snapshot
-  // forever (detail sheet never opened after a cold start).
-  const [sync, setSync] = useState(getSync);
-  useEffect(() => {
-    const unsub = subscribeSyncClient(setSync);
-    setSync(getSync()); // in case it appeared between render and effect
-    return unsub;
-  }, []);
+  // created the sync client. Subscribe to the client itself
+  // (useSyncExternalStore) so its creation triggers a re-render that re-wires
+  // the store subscription: a plain `getSync()` read here left early mounters
+  // stuck on the empty snapshot forever (detail sheet never opened after a
+  // cold start).
+  const sync = useSyncExternalStore(subscribeSyncClient, getSync, getSync);
   return useSyncExternalStore(
     sync ? sync.subscribe : noopSubscribe,
     sync ? sync.getSnapshot : () => EMPTY,

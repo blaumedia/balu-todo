@@ -31,15 +31,16 @@ export function ProjectActionsSheet() {
   const project: Project | undefined = projectId ? snap.projects.find((p) => p.id === projectId && !p.is_deleted) : undefined;
   const writable = useWritable();
   const [mode, setMode] = useState<Mode>('menu');
-  const [name, setName] = useState('');
+  const [name, setName] = useState(project?.name ?? '');
 
   // Every open starts on the menu with the current name; only the id matters,
   // a remote rename while the sheet is open must not clobber what is typed.
-  useEffect(() => {
+  const [seenId, setSeenId] = useState(projectId);
+  if (seenId !== projectId) {
+    setSeenId(projectId);
     setMode('menu');
     setName(project?.name ?? '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId]);
+  }
 
   // The project can vanish remotely (deleted on another client) while the
   // sheet is open; close and clear the store id so it does not dangle.

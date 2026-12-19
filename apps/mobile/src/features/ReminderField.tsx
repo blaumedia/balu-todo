@@ -1,10 +1,11 @@
 import { todayLocalISO, type IsoDate, type IsoDateTime } from '@balu/domain';
 import { parseQuickAdd } from '@balu/nl-parser';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Icon } from '../components/Icon';
 import { relativeDate } from '../lib/format';
+import { useNow } from '../hooks/use-now';
 import { combineDayAndTime, firstReminderPickerStep, formatReminderTime, reminderDialogStep, uses24h, type PickedDay, type ReminderPickerStep } from '../lib/reminderPicker';
 import { useT } from '../i18n';
 import { useTheme } from '../theme/ThemeProvider';
@@ -45,9 +46,10 @@ export function ReminderField({ value, onChange, disabled = false }: ReminderFie
   const [text, setText] = useState('');
   const [editing, setEditing] = useState(false);
 
+  const now = useNow();
   const current = value ? new Date(value) : null;
   const rel = current ? relativeDate(localISODate(current), todayLocalISO(), locale, t) : null;
-  const overdue = current != null && current.getTime() <= Date.now();
+  const overdue = current != null && current.getTime() <= now;
   const valueColor = overdue ? theme.danger : rel?.tone === 'today' ? theme.accent : theme.textPrimary;
 
   const display = rel && current ? `${rel.text} · ${formatReminderTime(current, locale)}` : t('detail.none');
@@ -88,7 +90,9 @@ export function ReminderField({ value, onChange, disabled = false }: ReminderFie
   // The handler must keep a stable identity: the Android wrapper re-opens the
   // dialog whenever `onChange` changes, which would reset the dial mid-selection.
   const dialogState = useRef({ step, day, onChange });
-  dialogState.current = { step, day, onChange };
+  useLayoutEffect(() => {
+    dialogState.current = { step, day, onChange };
+  });
   const onDialogChange = useCallback((e: DateTimePickerEvent, d?: Date) => {
     const cur = dialogState.current;
     if (!cur.step) return;
@@ -99,14 +103,12 @@ export function ReminderField({ value, onChange, disabled = false }: ReminderFie
   }, []);
 
   // A role drop to viewer mid-edit must not leave a stale picker or input behind.
-  useEffect(() => {
-    if (disabled) {
-      setStep(null);
-      setDay(null);
-      setDraft(null);
-      setEditing(false);
-    }
-  }, [disabled]);
+  if (disabled && (step !== null || day !== null || draft !== null || editing)) {
+    setStep(null);
+    setDay(null);
+    setDraft(null);
+    setEditing(false);
+  }
 
   // iOS wheels report every change; keep the value until Done.
   const onWheelChange = (_e: DateTimePickerEvent, d?: Date) => {

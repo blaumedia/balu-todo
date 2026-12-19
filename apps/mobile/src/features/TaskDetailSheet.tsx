@@ -33,6 +33,7 @@ import { getSync } from '../lib/clients';
 import { relativeTime, timestampLabel } from '../lib/format';
 import { useT } from '../i18n';
 import { useMyRole } from '../hooks/use-my-role';
+import { useNow } from '../hooks/use-now';
 import { useApp } from '../store/app';
 import { useSnapshot } from '../store/useSnapshot';
 import { useTheme } from '../theme/ThemeProvider';
@@ -112,9 +113,17 @@ function DetailBody({
 
   // No task.id in the deps: DetailBody is keyed by the store id, and task.id changes from the
   // temporary to the real id on confirmation, which must not reset the draft.
+  // The drafts are re-seeded while rendering (adjusting state, not in an effect, so no frame shows a stale draft);
+  // the refs follow in the effect.
+  const [seed, setSeed] = useState({ title: task.title, notes: task.notes });
+  if (seed.title !== task.title || seed.notes !== task.notes) {
+    setSeed({ title: task.title, notes: task.notes });
+    setTitle(task.title);
+    setNotes(task.notes);
+  }
   useEffect(() => {
     saved.current = { title: task.title, notes: task.notes };
-    setDraft({ title: task.title, notes: task.notes });
+    latest.current = { ...latest.current, title: task.title, notes: task.notes };
   }, [task.title, task.notes]);
 
   const completed = task.completed_at != null;
@@ -130,6 +139,10 @@ function DetailBody({
   const multiMember = members.length > 1;
   const assignee = task.assigned_to ? members.find((m) => m.id === task.assigned_to) : undefined;
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const notesRef = useRef<TextInputInstance>(null);
+  const scrollY = useRef(0);
+  const keyboardHeight = useRef(0);
+  const notesPending = useRef(false);
   // The composer sits at the sheet's bottom — when it gains focus the keyboard
   // pads the sheet, but the ScrollView doesn't follow on its own.
   const scrollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -139,10 +152,6 @@ function DetailBody({
     notesPending.current = false; // the composer has focus now, a pending notes reveal would steal the scroll
     scrollTimer.current = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 300);
   };
-  const notesRef = useRef<TextInputInstance>(null);
-  const scrollY = useRef(0);
-  const keyboardHeight = useRef(0);
-  const notesPending = useRef(false);
   const revealNotes = (catchUp = true) => {
     const sv = scrollRef.current;
     const notes = notesRef.current;
@@ -190,9 +199,17 @@ function DetailBody({
 
   // A role drop must not leave an unsaved draft behind: it would show as if
   // kept and be committed by the next blur after a promotion back to writer.
+  const [wasWritable, setWasWritable] = useState(writable);
+  if (writable !== wasWritable) {
+    setWasWritable(writable);
+    if (!writable) {
+      setTitle(task.title);
+      setNotes(task.notes);
+    }
+  }
   useEffect(() => {
-    if (!writable) setDraft({ title: task.title, notes: task.notes });
-  }, [writable]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!writable) latest.current = { ...latest.current, title: task.title, notes: task.notes };
+  }, [writable, task.title, task.notes]);
 
   // A viewer must not write (the server rejects it).
   const commitDraft = () => {
@@ -626,7 +643,8 @@ function ToggleRow({
 function TaskMeta({ task }: { task: Task }) {
   const theme = useTheme();
   const { t, locale } = useT();
-  const now = Date.now();
+  // Never older than the task's own timestamps: a local edit must not read as "in the future".
+  const now = Math.max(useNow(), Date.parse(task.updated_at), Date.parse(task.created_at));
   const changed = task.updated_at > task.created_at; // same test as the comment "edited" marker
   const items = [`${t('detail.metaCreated')} ${timestampLabel(task.created_at, now, locale)}`];
   if (changed) items.push(`${t('detail.metaChanged')} ${timestampLabel(task.updated_at, now, locale)}`);
@@ -660,7 +678,7 @@ function CommentsSection({
   const [draft, setDraft] = useState('');
   const comments = commentsForTask(snap, task.id);
   const writable = canComment(role);
-  const now = Date.now();
+  const now = useNow();
 
   const submit = () => {
     const body = draft.trim();
