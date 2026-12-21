@@ -20,6 +20,34 @@
       "description": "tool pins: CI downloads of a release archive (uv). A '# renovate: datasource=... depName=...' line is followed by <NAME>_VERSION and <NAME>_SHA256 in an env block; Renovate bumps the version and the SHA-256 of the archive together, so the checksum check in the job keeps passing.",
       "managerFilePatterns": ["/^\\.(gitea|github)\\/workflows\\/[^/]+\\.ya?ml$/"],
       "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n[ \\t]*[A-Z0-9_]+_VERSION: \"(?<currentValue>[^\"\\s]+)\"\\n[ \\t]*[A-Z0-9_]+_SHA256: (?<currentDigest>[a-f0-9]{64})(?:\\s|$)"]
+    },
+    {
+      "customType": "regex",
+      "description": "dependency-audit workflow, uv install: UV_VERSION and the SHA-256 of uv-x86_64-unknown-linux-gnu.tar.gz in UV_SHA256, an unannotated pin. Renovate bumps both together; comment lines between the two variables are allowed. The release tags carry no v, so version and tag are the same string.",
+      "managerFilePatterns": ["/^\\.gitea\\/workflows\\/dependency-audit\\.ya?ml$/"],
+      "matchStrings": ["\n[ \t]*UV_VERSION: \"(?<currentValue>[^\"\\s]+)\"\n(?:[ \t]*#[^\n]*\n)*[ \t]*UV_SHA256: (?<currentDigest>[a-f0-9]{64})\\b"],
+      "datasourceTemplate": "github-release-attachments",
+      "depNameTemplate": "astral-sh/uv"
+    },
+    {
+      "customType": "regex",
+      "description": "dependency-audit workflow, osv-scanner: OSV_SCANNER_VERSION and the SHA-256 of osv-scanner_linux_amd64 in OSV_SCANNER_SHA256, an unannotated pin of two adjacent lines. Renovate bumps both together. The workflow writes the version without the v of the release tag (the download URL adds it), so currentValueTemplate adds the v for the lookup and autoReplaceStringTemplate writes the two lines back without it.",
+      "managerFilePatterns": ["/^\\.gitea\\/workflows\\/dependency-audit\\.ya?ml$/"],
+      "matchStrings": ["(?<indentation>[ \t]*)OSV_SCANNER_VERSION: \"(?<currentValue>[^\"\\s]+)\"\n[ \t]*OSV_SCANNER_SHA256: (?<currentDigest>[a-f0-9]{64})\\b"],
+      "currentValueTemplate": "v{{{currentValue}}}",
+      "autoReplaceStringTemplate": "{{{indentation}}}OSV_SCANNER_VERSION: \"{{{replace '^v' '' newValue}}}\"\n{{{indentation}}}OSV_SCANNER_SHA256: {{{newDigest}}}",
+      "datasourceTemplate": "github-release-attachments",
+      "depNameTemplate": "google/osv-scanner"
+    },
+    {
+      "customType": "regex",
+      "description": "dependency-audit workflow, trivy: TRIVY_VERSION and the SHA-256 of trivy_<version>_Linux-64bit.tar.gz in TRIVY_SHA256, an unannotated pin of two adjacent lines. Renovate bumps both together. The workflow writes the version without the v of the release tag (the download URL adds it), so currentValueTemplate adds the v for the lookup and autoReplaceStringTemplate writes the two lines back without it.",
+      "managerFilePatterns": ["/^\\.gitea\\/workflows\\/dependency-audit\\.ya?ml$/"],
+      "matchStrings": ["(?<indentation>[ \t]*)TRIVY_VERSION: \"(?<currentValue>[^\"\\s]+)\"\n[ \t]*TRIVY_SHA256: (?<currentDigest>[a-f0-9]{64})\\b"],
+      "currentValueTemplate": "v{{{currentValue}}}",
+      "autoReplaceStringTemplate": "{{{indentation}}}TRIVY_VERSION: \"{{{replace '^v' '' newValue}}}\"\n{{{indentation}}}TRIVY_SHA256: {{{newDigest}}}",
+      "datasourceTemplate": "github-release-attachments",
+      "depNameTemplate": "aquasecurity/trivy"
     }
   ],
   "packageRules": [
