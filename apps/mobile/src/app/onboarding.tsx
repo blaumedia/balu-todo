@@ -1,8 +1,9 @@
 import { ApiError } from '@balu/api-client';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   type LayoutChangeEvent,
   Platform,
@@ -45,6 +46,13 @@ export default function Onboarding() {
   const [lastServerUrl, setLastServerUrl] = useState(serverUrl);
   if (serverUrl && serverUrl !== lastServerUrl) setLastServerUrl(serverUrl);
 
+  // iOS only: KeyboardAvoidingView shrinks the ScrollView, but nothing scrolls what the keyboard hides, so
+  // the server form's button (and the confirm card above it) would stay behind it. The form is the last
+  // child, so its end is the end of the content. Android reveals it through useKeyboardReveal.
+  const revealServerForm = useCallback(() => {
+    if (Platform.OS === 'ios' && Keyboard.isVisible()) revealRef.current?.scrollToEnd({ animated: true });
+  }, [revealRef]);
+
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView ref={revealRef} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel} scrollEventThrottle={scrollEventThrottle} contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24, paddingLeft: gutter + column.left, paddingRight: gutter + column.right }]} keyboardShouldPersistTaps="handled">
@@ -59,7 +67,7 @@ export default function Onboarding() {
         {serverUrl ? (
           <AuthStep revealTargetRef={revealTargetRef} onRevealTargetLayout={onTargetLayout} serverUrl={serverUrl} onChangeServer={() => setServerUrl(null)} />
         ) : (
-          <ServerStep revealTargetRef={revealTargetRef} onRevealTargetLayout={onTargetLayout} initialValue={lastServerUrl ?? ''} onConfirm={setServerUrl} />
+          <ServerStep revealTargetRef={revealTargetRef} onRevealTargetLayout={onTargetLayout} onRevealForm={revealServerForm} initialValue={lastServerUrl ?? ''} onConfirm={setServerUrl} />
         )}
         <AndroidKeyboardSpacer bottomInset={insets.bottom} onKeyboardSettled={onKeyboardSettled} />
       </ScrollView>
@@ -67,7 +75,7 @@ export default function Onboarding() {
   );
 }
 
-function ServerStep({ initialValue, onConfirm, revealTargetRef, onRevealTargetLayout }: { initialValue: string; onConfirm: (url: string) => void; revealTargetRef: RevealTargetRef; onRevealTargetLayout: (e: LayoutChangeEvent) => void }) {
+function ServerStep({ initialValue, onConfirm, revealTargetRef, onRevealTargetLayout, onRevealForm }: { initialValue: string; onConfirm: (url: string) => void; revealTargetRef: RevealTargetRef; onRevealTargetLayout: (e: LayoutChangeEvent) => void; onRevealForm: () => void }) {
   const theme = useTheme();
   const { t } = useT();
   const [value, setValue] = useState(initialValue);
@@ -77,6 +85,12 @@ function ServerStep({ initialValue, onConfirm, revealTargetRef, onRevealTargetLa
   const [insecureUrl, setInsecureUrl] = useState<string | null>(null);
   // Set when an assumed https:// couldn't connect — offers the http:// retry.
   const [httpFallback, setHttpFallback] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const shown = Keyboard.addListener('keyboardDidShow', onRevealForm);
+    return () => shown.remove();
+  }, [onRevealForm]);
 
   const submit = async (confirmedInsecure = false) => {
     setHttpFallback(null);
@@ -117,7 +131,15 @@ function ServerStep({ initialValue, onConfirm, revealTargetRef, onRevealTargetLa
   };
 
   return (
-    <View ref={revealTargetRef} onLayout={onRevealTargetLayout} collapsable={false} style={styles.form}>
+    <View
+      ref={revealTargetRef}
+      onLayout={(e) => {
+        onRevealTargetLayout(e);
+        onRevealForm(); // the form grew: confirm card, error line or http:// link
+      }}
+      collapsable={false}
+      style={styles.form}
+    >
       <Text style={[styles.stepTitle, { color: theme.textPrimary }]}>{t('onboarding.serverTitle')}</Text>
       <Text style={[styles.hint, { color: theme.textSecondary }]}>{t('onboarding.serverHint')}</Text>
       <Field
