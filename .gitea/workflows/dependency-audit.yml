@@ -85,9 +85,9 @@ jobs:
         run: corepack enable
       - name: Install uv
         env:
-          UV_VERSION: "0.13.9"
+          UV_VERSION: "0.14.0"
           # SHA-256 of uv-x86_64-unknown-linux-gnu.tar.gz, from the release's .sha256 asset.
-          UV_SHA256: a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5
+          UV_SHA256: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
         run: |
           set -euo pipefail
           test "$(uname -m)" = x86_64 || { echo "The pinned uv binary is linux/amd64, the runner is $(uname -m)." >&2; exit 1; }
@@ -160,10 +160,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      OSV_SCANNER_VERSION: "2.7.1"
-      OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
-      TRIVY_VERSION: "0.76.2"
-      TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+      OSV_SCANNER_VERSION: "2.8.1"
+      OSV_SCANNER_SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+      TRIVY_VERSION: "0.77.0"
+      TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
       # Registry of the images we deploy; empty = nothing private to pull.
       REGISTRY: ${{ vars.REGISTRY_HOST }}
       # Images as deployed, space-separated. `:latest` = newest release; the instances pin the same

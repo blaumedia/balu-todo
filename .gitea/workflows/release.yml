@@ -61,8 +61,8 @@ jobs:
           # Pinned version plus SHA-256 of the linux/amd64 archive (the release's .sha256 asset).
           # Renovate bumps both together (renovate.json, "tool pins").
           # renovate: datasource=github-release-attachments depName=astral-sh/uv
-          UV_VERSION: "0.13.17"
-          UV_SHA256: aed32e5d7f83da8d91dc5cd266791282eb2c4d0393ae825d26786d1cf72ac55c
+          UV_VERSION: "0.14.0"
+          UV_SHA256: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
         run: |
           set -euo pipefail
           test "$(uname -m)" = x86_64 || { echo "The pinned uv binary is linux/amd64, the runner is $(uname -m)." >&2; exit 1; }
