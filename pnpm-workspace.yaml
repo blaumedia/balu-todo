@@ -64,3 +64,6 @@ overrides:
 # react-native-svg/css imports css-select (default export, own adapter, both still supported by 7); the app does not
 # import it, check that code before it does or when either package is upgraded.
   "css-select@5": "^7.0.0"
+# node-forge < 1.5.0 (GHSA-9qhm-wq3j-j774, GHSA-q5xr-2c22-5qfr and five more) is pulled by @expo/cli and
+# @expo/code-signing-certificates. Their ^1.4.0 ranges accept 1.5.0 but would keep a locked 1.4.x.
+  "node-forge@1": "^1.5.0"
