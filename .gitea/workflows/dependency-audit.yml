@@ -160,10 +160,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      OSV_SCANNER_VERSION: "2.7.1"
-      OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
-      TRIVY_VERSION: "0.76.2"
-      TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+      OSV_SCANNER_VERSION: "2.8.1"
+      OSV_SCANNER_SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+      TRIVY_VERSION: "0.77.0"
+      TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
       # Registry of the images we deploy; empty = nothing private to pull.
       REGISTRY: ${{ vars.REGISTRY_HOST }}
       # Images as deployed, space-separated. `:latest` = newest release; the instances pin the same
